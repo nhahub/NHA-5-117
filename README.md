@@ -196,10 +196,10 @@ Ask Karim for access. Never commit AWS keys (see CONTRIBUTING.md).
 | Run B: fine-tune on a BDD100K subset | Not done | Would test whether the gap shrinks |
 | `traffic_sign` and `obstacle` classes | Not done | Future work |
 | ECA / SE attention variants | Not done | Cited, not implemented |
-| Demo app | TODO (owner: Logain) | Fill in status |
-| Evidently drift report, GitHub Actions workflow | TODO (owner: Mariam) | Fill in status; any dry-run retraining must be labelled "simulated" |
+| Demo app | Implemented (Logain) | Streamlit app in app/app.py; recording in docs/demo/recording.mp4; steps in the user manual |
+| Evidently drift report, GitHub Actions workflow | Implemented (Mariam); retraining step SIMULATED | mlops/drift_check.py, .github/workflows/drift-check.yml; see docs/mlops_report.md |
 | Amazon S3 storage for the model, results and notebook | Implemented (Karim) | Private, encrypted bucket in eu-north-1, see "Where the files are". An AWS Zero-Spend budget alert is active. The KITTI and BDD100K images are not stored there |
-| SageMaker endpoint | Created and deleted after testing (Logain) | av-detection-onnx-ep-1796249503, ml.m5.large, eu-north-1; the deletion is recorded in AWS CloudTrail (2 Dec 2026). TODO: invocation result and latency |
+| SageMaker endpoint | Created and deleted after testing (Logain) | av-detection-onnx-ep-1796249503, ml.m5.large, eu-north-1; the deletion is recorded in AWS CloudTrail (2 Dec 2026). No invocation result or latency was recorded |
 | SageMaker training job | Not done | Training, validation and export ran on Kaggle (Tesla T4) |
 
 ## Problems encountered and how we solved them
