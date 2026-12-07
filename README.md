@@ -1,13 +1,42 @@
+<div align="center">
+
 # Real-Time Object Detection for Autonomous Vehicles
 
-DEPI graduation project - AI & Data Science track (AWS Machine Learning), Round 5.
-Advisor: Eng. Randa
+### A YOLOv5s detector trained on KITTI and tested on BDD100K, exported to ONNX and served
 
-A lightweight YOLOv5s detector with ECA and SE channel attention (PyTorch) for pedestrians, cyclists, vehicles, traffic signs and obstacles. The pipeline runs on AWS: datasets in Amazon S3, training on Amazon SageMaker, the final ONNX model on a SageMaker endpoint, and a drift-triggered retraining loop.
+**Digital Egypt Pioneers Initiative (DEPI) · AI & Data Science (AWS Machine Learning) · Round 5**  
+**Team NHA-5-117 · Advisor: Eng. Randa**
 
-**Research question:** the base paper ([1], see References) reports 98.4% mAP@50 on KITTI for a vehicle-only model but a drop on BDD100K in low light, blur and occlusion. How big is the drop per class and per condition, and do augmentation and fine-tuning reduce it?
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)
+![YOLOv5](https://img.shields.io/badge/YOLOv5s-Ultralytics-00FFFF)
+![ONNX](https://img.shields.io/badge/ONNX-Runtime-005CED?logo=onnx&logoColor=white)
+![AWS S3](https://img.shields.io/badge/AWS-S3-FF9900?logo=amazons3&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Demo-FF4B4B?logo=streamlit&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-Status: first results are in (see [Results](#results)). The delivered model is a **plain YOLOv5s** (5 classes, trained on KITTI and tested on BDD100K). The ECA/SE variants, the traffic sign and obstacle classes and the full AWS pipeline above are **not implemented yet**; the status table below lists what is done, simulated and still open.
+[Results](#results) · [Pipeline](#pipeline) · [Status](#implemented--simulated--not-done) · [Setup](#setup) · [Limitations](#limitations) · [References](#references)
+
+</div>
+
+![Real-Time Object Detection project infographic](images/project_infographic.png)
+
+## Project overview
+
+A lightweight YOLOv5s detector for pedestrians, cyclists, vehicles, traffic signs and obstacles. The planned pipeline runs on AWS: datasets in Amazon S3, training on Amazon SageMaker, the final ONNX model on a SageMaker endpoint, and a drift-triggered retraining loop.
+
+**Research question:** the base paper [[1]](#references) reports 98.4% mAP@50 on KITTI for a vehicle-only model but a drop on BDD100K in low light, blur and occlusion. How big is the drop per class and per condition, and do augmentation and fine-tuning reduce it?
+
+> **Status:** first results are in (see [Results](#results)). The delivered model is a **plain YOLOv5s** (5 classes, trained on KITTI and tested on BDD100K). The ECA/SE attention variants, the traffic sign and obstacle classes and the full AWS pipeline are **not implemented yet**; the status table below lists what is done, simulated and still open.
+
+### Key figures
+
+| Metric | Value |
+|---|---:|
+| mAP@50 on KITTI val (4 shared classes) | **0.855** |
+| mAP@50 on BDD100K val (4 shared classes) | **0.206** (about 76% lower) |
+| BDD100K day vs night | 0.242 vs 0.156 |
+| ONNX speed (Kaggle CPU) | 13.6 FPS (73.6 ms/image) |
 
 ## Team
 
@@ -22,23 +51,26 @@ Status: first results are in (see [Results](#results)). The delivered model is a
 
 ## Scope
 
-- In scope: existing public datasets (KITTI, BDD100K, COCO pre-trained weights), AWS pipeline, ONNX export, replaying recorded video as a simulated camera stream, drift monitoring, simulated automated retraining, demo app.
-- Out of scope: vehicle hardware, sensors, live camera capture, IoT services, collecting new data, object tracking, vehicle control, safety certification.
+- **In scope:** existing public datasets (KITTI, BDD100K, COCO pre-trained weights), AWS pipeline, ONNX export, replaying recorded video as a simulated camera stream, drift monitoring, simulated automated retraining, demo app.
+- **Out of scope:** vehicle hardware, sensors, live camera capture, IoT services, collecting new data, object tracking, vehicle control, safety certification.
 
 ## Pipeline
 
+```mermaid
+flowchart LR
+    A[KITTI + BDD100K] --> B[Amazon S3]
+    B --> C[AWS Glue + Athena]
+    B --> D[SageMaker training<br/>YOLOv5s + ECA/SE]
+    D --> E[S3 model artifacts<br/>PyTorch + ONNX]
+    E --> F[SageMaker endpoint]
+    F --> G[Streamlit demo<br/>replayed video]
+    F --> H[Inference logs<br/>CloudWatch + S3]
+    H --> I[Evidently drift report]
+    I -->|above threshold| J[GitHub Actions / Step Functions]
+    J --> D
 ```
-Datasets (KITTI, BDD100K) -> Amazon S3 (versioned, DVC remote)
-  -> AWS Glue + Athena (SQL on annotations)
-  -> SageMaker training job (YOLOv5s + ECA/SE)
-  -> S3 model artifacts (PyTorch + ONNX)
-  -> SageMaker endpoint (ONNX inference)
-  -> Streamlit demo (replays recorded video with OpenCV)
 
-Drift loop: inference logs (CloudWatch + S3) -> Evidently drift report
-  -> above threshold: GitHub Actions or AWS Step Functions starts a SageMaker training job
-  -> evaluate -> register in MLflow -> redeploy only if it passes
-```
+Retraining then evaluates the new model, registers it in MLflow and redeploys only if it passes. In this project the retraining step is **simulated**.
 
 ## Timeline
 
@@ -46,42 +78,45 @@ Five working weeks plus one buffer week.
 
 | Week | Milestone |
 |------|-----------|
-| 1 | M1 Data collection, exploration, preprocessing (AWS setup, S3, label-mapping test) |
-| 2-3 | M2 Model development and evaluation (SageMaker training, ECA/SE, cross-dataset) |
-| 4 | M3 ONNX export, SageMaker endpoint, replay testing |
-| 4-5 | M4 MLOps and monitoring (Evidently, automated retraining trigger) |
-| 5 | M5 Final report, presentation, infographic |
+| 1 | **M1** Data collection, exploration, preprocessing (AWS setup, S3, label-mapping test) |
+| 2-3 | **M2** Model development and evaluation (SageMaker training, ECA/SE, cross-dataset) |
+| 4 | **M3** ONNX export, SageMaker endpoint, replay testing |
+| 4-5 | **M4** MLOps and monitoring (Evidently, automated retraining trigger) |
+| 5 | **M5** Final report, presentation, infographic |
 | 6 | Buffer |
 
-Deadlines: System Analysis & Design 6 Nov 2026; Implementation 30 Nov 2026; Final presentation, testing and reports 4 Dec 2026.
+Deadlines: System Analysis & Design 6 Nov 2026 · Implementation 30 Nov 2026 · Final presentation, testing and reports 4 Dec 2026.
 
 ## Repository layout
 
-Adjust to the folders the program already created.
-
-```
-docs/        documentation, reports, weekly plans
-data/        DVC pointer files only (data lives in S3)
-src/         preprocessing, training, evaluation, export, inference
-sagemaker/   SageMaker training and inference scripts
-mlops/       drift checks, retraining workflows
-app/         Streamlit demo
-notebooks/   Kaggle notebook: data prep, training, evaluation, ONNX timing
+```text
+NHA-5-117/
+├── docs/        documentation, reports, weekly plans
+├── data/        DVC pointer files only (data lives in S3)
+├── src/         preprocessing, training, evaluation, export, inference
+├── sagemaker/   SageMaker training and inference scripts
+├── mlops/       drift checks, retraining workflows
+├── app/         Streamlit demo
+├── notebooks/   Kaggle notebook: data prep, training, evaluation, ONNX timing
+├── images/      infographic and README images
+├── LICENSE
+└── README.md
 ```
 
 ## Setup
 
-To be filled in as the code is added. Each folder will list its exact commands.
+Each folder will list its exact commands as the code is added.
 
-```
+```bash
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 pip install -r requirements.txt
 ```
 
-Never commit AWS keys or data. Use IAM roles and GitHub Actions secrets. See CONTRIBUTING.md.
+> Never commit AWS keys or data. Use IAM roles and GitHub Actions secrets. See CONTRIBUTING.md.
 
-### Reproduce the preprocessing, training and evaluation (Kaggle, GPU T4, Internet on)
+<details>
+<summary><strong>Reproduce the preprocessing, training and evaluation (Kaggle, GPU T4, Internet on)</strong></summary>
 
 The simplest way is to run the notebook in `notebooks/` from top to bottom. In outline:
 
@@ -120,6 +155,8 @@ python export.py --weights runs/train/kitti_base/weights/best.pt --include onnx 
 
 YOLOv5 version used: v7.0-578-g3f2a4303, torch 2.11.0, Python 3.13. GPU training is not bit-for-bit repeatable, so a rerun may differ slightly.
 
+</details>
+
 ## Targets (proposed, not results)
 
 mAP@50 of at least 0.70 per slice; at least 30 FPS for the ONNX model on a laptop GPU; at most 2 mAP points lost after export; zero invalid boxes in the Week 1 label-mapping test.
@@ -128,19 +165,19 @@ mAP@50 of at least 0.70 per slice; at least 30 FPS for the ONNX model on a lapto
 
 | Target | What we measured | Status |
 |---|---|---|
-| mAP@50 >= 0.70 per slice | KITTI val: pedestrian 0.790, cyclist 0.796. BDD100K (10,000 images): pedestrian 0.236, cyclist 0.077 | Met on KITTI, not met on BDD100K |
-| >= 30 FPS ONNX on a laptop GPU | 13.6 FPS on a Kaggle CPU (no laptop GPU test) | Not measured on the target hardware |
-| <= 2 mAP points lost after export | ONNX accuracy was not evaluated | Not measured |
-| Zero invalid boxes in the label-mapping test | `check_labels.py` PASS with 0 invalid boxes on every dataset we converted | Met |
+| mAP@50 >= 0.70 per slice | KITTI val: pedestrian 0.790, cyclist 0.796. BDD100K (10,000 images): pedestrian 0.236, cyclist 0.077 | ✅ Met on KITTI, ❌ not met on BDD100K |
+| >= 30 FPS ONNX on a laptop GPU | 13.6 FPS on a Kaggle CPU (no laptop GPU test) | ⚠️ Not measured on the target hardware |
+| <= 2 mAP points lost after export | ONNX accuracy was not evaluated | ⚠️ Not measured |
+| Zero invalid boxes in the label-mapping test | `check_labels.py` PASS with 0 invalid boxes on every dataset we converted | ✅ Met |
 
 ## Results
 
 One shared YOLOv5s model was trained on KITTI and tested on BDD100K. Setup: `yolov5s.pt` COCO weights, 20 epochs, 640 px, batch 16, Tesla T4 on Kaggle (0.520 h). Trained on 3,000 KITTI images and validated on 500 KITTI images; tested on the BDD100K val set. Every number comes from the saved Kaggle notebook version that produced the delivered weights (`best.pt`).
 
-mAP@50 per class:
+**mAP@50 per class**
 
 | Class | KITTI val (500 imgs) | BDD100K val (10,000 imgs) | BDD day (566 imgs)* | BDD night (366 imgs)* |
-|---|---|---|---|---|
+|---|---:|---:|---:|---:|
 | pedestrian | 0.790 | 0.236 | 0.264 | 0.192 |
 | cyclist | 0.796 | 0.077 | 0.104 | 0.034 |
 | car | 0.937 | 0.395 | 0.463 | 0.273 |
@@ -166,7 +203,7 @@ mAP@50 per class:
 
 Classes (ids must not change): `0 pedestrian, 1 cyclist, 2 car, 3 truck, 4 bus`. `traffic_sign` and `obstacle` exist in `src/preprocess/classes.py` but are dropped for training and evaluation (KITTI has no signs, nothing in either dataset provides `obstacle`).
 
-Label mapping decisions:
+**Label mapping decisions**
 - KITTI: Pedestrian + Person_sitting to pedestrian, Van to car; Tram, Misc and DontCare are ignored.
 - BDD100K: person/pedestrian to pedestrian, rider to cyclist; bike, motor, train and traffic light are ignored.
 - All classes are exported for every image (not only each slice's own classes), so unlabeled cars do not become background.
@@ -187,22 +224,25 @@ Ask Karim for access. Never commit AWS keys (see CONTRIBUTING.md).
 
 | Item | Status | Note |
 |---|---|---|
-| KITTI and BDD100K conversion to YOLO format, label checks, overlays | Implemented | Conversion scripts passed with 0 invalid boxes on the full KITTI training set (7,481 images) and the BDD100K subsets |
-| YOLOv5s training on KITTI (run A) | Implemented | 20 epochs, single run, single seed |
-| KITTI to BDD100K evaluation, per class | Implemented | Table above |
-| Day vs night evaluation on BDD100K | Implemented | Uses the BDD time-of-day attribute, 1,000-image subset |
-| ONNX export and CPU speed measurement | Implemented | 13.6 FPS on Kaggle CPU |
-| Augmentation script (`augment.py`) | Implemented, not used for run A | Run A used YOLOv5's built-in augmentation on the plain KITTI data |
-| Run B: fine-tune on a BDD100K subset | Not done | Would test whether the gap shrinks |
-| `traffic_sign` and `obstacle` classes | Not done | Future work |
-| ECA / SE attention variants | Not done | Cited, not implemented |
-| Demo app | Implemented (Logain) | Streamlit app in app/app.py; recording in docs/demo/recording.mp4; steps in the user manual |
-| Evidently drift report, GitHub Actions workflow | Implemented (Mariam); retraining step SIMULATED | mlops/drift_check.py, .github/workflows/drift-check.yml; see docs/mlops_report.md |
-| Amazon S3 storage for the model, results and notebook | Implemented (Karim) | Private, encrypted bucket in eu-north-1, see "Where the files are". An AWS Zero-Spend budget alert is active. The KITTI and BDD100K images are not stored there |
-| SageMaker endpoint | Created and deleted after testing (Logain) | av-detection-onnx-ep-1796249503, ml.m5.large, eu-north-1; the deletion is recorded in AWS CloudTrail (2 Dec 2026). No invocation result or latency was recorded |
-| SageMaker training job | Not done | Training, validation and export ran on Kaggle (Tesla T4) |
+| KITTI and BDD100K conversion to YOLO format, label checks, overlays | ✅ Implemented | 0 invalid boxes on the full KITTI training set (7,481 images) and the BDD100K subsets |
+| YOLOv5s training on KITTI (run A) | ✅ Implemented | 20 epochs, single run, single seed |
+| KITTI to BDD100K evaluation, per class | ✅ Implemented | Table above |
+| Day vs night evaluation on BDD100K | ✅ Implemented | Uses the BDD time-of-day attribute, 1,000-image subset |
+| ONNX export and CPU speed measurement | ✅ Implemented | 13.6 FPS on Kaggle CPU |
+| Augmentation script (`augment.py`) | 🟡 Implemented, not used for run A | Run A used YOLOv5's built-in augmentation on the plain KITTI data |
+| Run B: fine-tune on a BDD100K subset | ❌ Not done | Would test whether the gap shrinks |
+| `traffic_sign` and `obstacle` classes | ❌ Not done | Future work |
+| ECA / SE attention variants | ❌ Not done | Cited, not implemented |
+| Demo app | ✅ Implemented (Logain) | Streamlit app in `app/app.py`; recording in `docs/demo/recording.mp4`; steps in the user manual |
+| Evidently drift report, GitHub Actions workflow | 🟡 Implemented (Mariam); retraining step **simulated** | `mlops/drift_check.py`, `.github/workflows/drift-check.yml`; see `docs/mlops_report.md` |
+| Amazon S3 storage for the model, results and notebook | ✅ Implemented (Karim) | Private, encrypted bucket in eu-north-1. An AWS Zero-Spend budget alert is active. The KITTI and BDD100K images are not stored there |
+| SageMaker endpoint | 🟡 Created and deleted after testing (Logain) | `av-detection-onnx-ep-1796249503`, ml.m5.large, eu-north-1; deletion recorded in AWS CloudTrail (2 Dec 2026). No invocation result or latency was recorded |
+| SageMaker training job | ❌ Not done | Training, validation and export ran on Kaggle (Tesla T4) |
 
 ## Problems encountered and how we solved them
+
+<details>
+<summary><strong>Show the table</strong></summary>
 
 | Problem | Fix |
 |---|---|
@@ -214,6 +254,8 @@ Ask Karim for access. Never commit AWS keys (see CONTRIBUTING.md).
 | Saved notebook version gave different numbers from the live run (BDD overall covered 10,000 images, KITTI split differed) | Most likely cause: the saved run re-ran earlier full conversion cells, so the folders held all 7,481 KITTI and 10,000 BDD images. We reported the saved run's numbers (the run that produced the delivered weights) and stated the exact image counts for each column |
 | The ONNX CPU timing and the `val.py` speed line measure different things | Reported them separately and stated what each one covers |
 
+</details>
+
 ## Limitations
 
 - **Not sequence-aware splits.** KITTI train and val images were drawn at random from the same set, so neighbouring frames from the same drive can appear on both sides. The KITTI numbers are probably optimistic; the BDD100K result is the fairer test.
@@ -224,13 +266,25 @@ Ask Karim for access. Never commit AWS keys (see CONTRIBUTING.md).
 - **Possible causes of the gap** (camera, resolution, location, lighting, label definitions) were not tested individually; they are hypotheses.
 - **Speed number** is forward pass only, on random input, on a shared Kaggle CPU.
 
-## Data
+## Technology stack
 
-KITTI and BDD100K are used under their own licenses. Do not redistribute the data.
+**Python · PyTorch · YOLOv5 · ONNX Runtime · OpenCV · Albumentations · Streamlit · Evidently · GitHub Actions · Kaggle · Amazon S3 · GitHub**
+
+## License and data
+
+Code is released under the [MIT License](LICENSE). KITTI and BDD100K are used under their own licenses; do not redistribute the data.
 
 ## References
 
-1. Adam, M. A. A., and Tapamo, J. R. (2025). Enhancing YOLOv5 for Autonomous Driving: Efficient Attention-Based Object Detection on Edge Devices. Journal of Imaging, 11(8), 263. https://doi.org/10.3390/jimaging11080263
+1. Adam, M. A. A., and Tapamo, J. R. (2025). Enhancing YOLOv5 for Autonomous Driving: Efficient Attention-Based Object Detection on Edge Devices. *Journal of Imaging, 11*(8), 263. https://doi.org/10.3390/jimaging11080263
 2. Geiger, A., Lenz, P., Stiller, C., and Urtasun, R. (2013). Vision Meets Robotics: The KITTI Dataset. https://doi.org/10.1177/0278364913491297
 3. Yu, F., et al. (2020). BDD100K: A Diverse Driving Dataset for Heterogeneous Multitask Learning. https://arxiv.org/abs/1805.04687
 4. Ultralytics YOLOv5. https://github.com/ultralytics/yolov5
+
+---
+
+<div align="center">
+
+**DEPI · AI & Data Science · Team NHA-5-117**
+
+</div>
